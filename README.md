@@ -1,139 +1,105 @@
-# SAMOLET Apartment Price Prediction System
+# SAMOLET Apartment Price Intelligence
 
-Machine learning model for predicting apartment prices based on layout characteristics and property attributes for **SAMOLET Group** (ПАО «ГК «Самолет»), one of Russia's largest residential real estate developers (MOEX: SMLT).
+A machine learning system that estimates apartment prices for **SAMOLET Group** (ПАО «ГК «Самолет»), one of Russia's largest residential developers. The repository contains a reproducible training notebook, a shared preprocessing contract, and a four-tab Streamlit application.
 
-## 🎯 Model Performance
+## What the app does
 
-- **R² Score**: 0.9786 (97.86% variance explained, 5-fold CV)
-- **RMSE**: ~1.75M ₽ (~7-8% error)
-- **MAE**: ~884K ₽ (~3-4% error)
-- **Algorithm**: Random Forest Regressor (tuned via Grid Search)
-- **Generalization**: Minimal overfitting (train R² 0.9966 vs test R² 0.9786)
+- **Predict** — estimates one apartment from the nine fields that actually move the price, with price per m², an 80% ensemble interval, and a district benchmark.
+- **Batch** — scores an uploaded CSV, reports MAPE when actual prices are present, and downloads the results.
+- **Insights** — shows held-out metrics, predicted-vs-actual and residual plots, Gini and permutation importance, district price benchmarks, and error by price band.
+- **About** — a model card, data dictionary, prediction pipeline, and limitations.
 
-## 📁 Project Structure
+## Model performance
+
+| Metric | Value |
+|---|---|
+| Test R² | 0.9634 |
+| Test RMSE | ₽ 14,681,233 |
+| Test MAE | ₽ 3,214,944 |
+| Test MAPE | 7.97% |
+| Validation R² | 0.8552 |
+| Training rows used | 44,438 |
+| Test rows | 2,963 |
+
+These values are read from `models/model_metadata.joblib`; the notebook and app never hardcode them.
+
+## Project structure
 
 ```
-.
-├── main.py                      # Legacy web interface (pending Streamlit migration)
-├── notebook.ipynb               # Jupyter notebook for training/analysis
-├── pyproject.toml               # Project config & dependencies
-├── requirements.txt            # Pip/uv install targets
-├── README.md                    # This file
-├── Final_Report.md              # Detailed technical report
-│
-├── src/                         # Source code package
-│   ├── core/                    # Core ML functionality
-│   │   ├── preprocessing.py   # Data preprocessing & encoding
-│   │   ├── feature_selection.py # Feature selection methods
-│   │   ├── statistics.py        # Statistical analysis
-│   │   ├── visualization.py     # Plotting utilities
-│   │   └── regression_evals_and_tuning.py  # ML evaluation
-│   ├── config/                  # Configuration
-│   │   ├── settings.py          # Paths, constants, settings
-│   │   └── logging_config.py    # Logging configuration
-│   └── utils/                   # Additional utilities
-│
-├── models/                      # Trained model artifacts
-│   ├── rf_tuned_model.joblib
-│   ├── feature_encoders.joblib
-│   ├── scalers.joblib           # Fitted sklearn scalers (inference)
-│   ├── scaling_stats.joblib
-│   ├── feature_names.joblib
-│   ├── categorical_values.joblib
-│   └── ...
-│
-├── data/                        # Data files
-│   ├── test_data_5%_preprocessed.csv
-│   └── test_data_5%_raw.csv
-│
-├── output/                      # Plots and model outputs (e.g. feature importance)
-│   ├── gini_importance.png
-│   └── permutation_importance.png
+├── samolet/                  # Project package
+│   ├── config.py             # Filesystem paths
+│   ├── schema.py             # Feature groups, category order, data dictionary
+│   ├── artifacts.py          # Versioned model bundle
+│   ├── pipeline.py           # Raw row -> model matrix (shared with the notebook)
+│   ├── analytics.py          # Metrics, intervals, sensitivity, district benchmarks
+│   ├── ui.py                 # Formatting and Altair charts
+│   └── views/                # Predict, Batch, Insights, About
+├── utils/                    # Vendored data-science utilities (read-only)
+├── models/                   # Model artifacts (Git LFS)
+├── data/                     # Source data, test split, reference sample, batch example
+├── output/                   # Importance plots
+├── tests/                    # Unit, contract, parity, and AppTest coverage
+├── notebook.ipynb            # EDA, preprocessing, training, evaluation, artifact export
+├── main.py                   # Streamlit entry point
+├── .streamlit/config.toml    # Light and dark theme
+├── pyproject.toml            # Dependencies and pytest config
+└── requirements.txt          # Pip-compatible runtime dependencies
 ```
 
-## 🚀 Quick Start
+## Quick start
 
-### Jupyter Notebook
+```powershell
+# Install runtime and development dependencies
+uv sync --group dev
 
-```bash
-jupyter notebook notebook.ipynb
+# Re-run the training notebook (writes models/, data/, output/)
+uv run jupyter nbconvert --to notebook --execute --inplace notebook.ipynb --ExecutePreprocessor.timeout=3600
+
+# Run the app
+uv run streamlit run main.py
+
+# Run the tests
+uv run pytest
 ```
 
-Contains complete model training pipeline, EDA, and analysis.
+The notebook needs `data/case_data.csv`. The app needs the artifacts in `models/` and the CSV deliverables in `data/`; the notebook produces all of them.
 
-## 📊 Features Used
+## How the model works
 
-Feature importance (Gini + Permutation) ranks **District** and **TotalArea** as top drivers:
+1. **Split before preprocessing** — 75% train, 20% validation, 5% test, stratified by property class.
+2. **Outliers** — IQR is an audit only. Basic cleaning removes impossible values; legitimate large and luxury apartments stay in training because the test split keeps them.
+3. **Encoding** — ordinal for `Class` and `Finishing`, one-hot for low-cardinality nominal fields, smoothed cross-fitted target encoding for `District`.
+4. **Feature selection** — the seven base drivers plus the `PropertyType` dummies that cover at least 1% of training rows; the notebook records the Linear Regression comparison against the full encoded matrix.
+5. **Scaling** — min-max for bounded ordinal codes, standard scaling for area, ceiling height, floors, and the target-encoded district.
+6. **Model** — a tuned Random Forest Regressor; the 10th–90th percentiles of its trees provide the app's likely range.
+7. **Serving** — `samolet.pipeline.SamoletPipeline` applies the saved encoders and scalers to a raw row, and a parity test proves raw-row and preprocessed-row predictions match.
 
-- **District**: 113 unique locations, mean-encoded (sklearn TargetEncoder); dominant predictor (~67% R² impact when removed)
-- **TotalArea**: Primary size driver (~32% R² impact when removed)
-- **Class**: Эконом → Комфорт → Бизнес → Элит
-- **CeilingHeight**, **PropertyType**, **FloorsTotal**, **Phase**, **Finishing**: Additional predictors
+## Artifacts
 
-See `output/gini_importance.png` and `output/permutation_importance.png` for full rankings.
+| File | Content |
+|---|---|
+| `models/rf_tuned_model.joblib` | Fitted Random Forest |
+| `models/feature_names.joblib` | Ordered selected features |
+| `models/feature_encoders.joblib` | Fitted ordinal, one-hot, and target encoders |
+| `models/scalers.joblib` | Fitted min-max and standard scalers |
+| `models/categorical_values.joblib` | Valid raw category values from training |
+| `models/model_metadata.joblib` | Metrics, parameters, feature contract, defaults, importance tables |
+| `models/district_summary.csv` | District price and listing benchmarks |
+| `data/train_reference.csv` | 5,000-row cleaned training sample for defaults and charts |
+| `data/batch_example.csv` | 20-row example batch |
+| `data/test_data_5%_raw.csv` | Untouched test rows |
+| `data/test_data_5%_preprocessed.csv` | Scaled test matrix with the target |
 
-## 🔧 Installation
+## Limitations
 
-Open the project folder (e.g. after extracting the zip or copying the root directory), then install dependencies using either method below.
+- The model is trained on SAMOLET listings concentrated in the Moscow region and should not be used unchanged elsewhere.
+- There are no temporal features, so post-training market movements are not reflected.
+- The IQR audit is diagnostic; legitimate luxury prices stay, but the elite segment is sparse and the largest misses are concentrated there.
+- Predictions reflect correlation, not causation, and are not formal appraisals.
+- The model artifact is a scikit-learn pickle; retrain it when dependency versions change materially.
 
-### Option A: Using uv (recommended)
+## Author
 
-```bash
-# From project root - install from pyproject.toml
-uv sync
+Developed by **Muhammad Cikal Merdeka** · Data Analyst / Data Scientist
 
-# Or install from requirements.txt
-uv add -r .\requirements.txt
-```
-
-### Option B: Using pip
-
-```bash
-pip install -r requirements.txt
-```
-
-### Required Packages
-
-Core dependencies:
-
-- pandas, numpy, scikit-learn
-- joblib (for model serialization)
-
-## 📈 Model Details
-
-### Preprocessing Pipeline
-
-1. **Outlier Removal**: IQR method (threshold=1.5); limits from training data only, applied to val/test
-2. **Feature Encoding** (sklearn transformers, saved in `feature_encoders.joblib`):
-   - Ordinal: Class, Finishing (OrdinalEncoder)
-   - One-hot: PropertyType, BuildingType, etc. (OneHotEncoder, drop first)
-   - Mean encoding: District (TargetEncoder with 5-fold cross-fitting, no leakage)
-3. **Scaling**: Fitted sklearn scalers saved in `scalers.joblib`; inference uses same MinMax/Standard scalers as training (no manual replication)
-
-### Validation Strategy
-
-- Train/Validation/Test split: 75%/20%/5% (after outlier removal)
-- 5-fold cross-validation for hyperparameter tuning (Grid Search)
-- Outlier limits computed on training data only; applied consistently to val/test
-
-## 🏢 About SAMOLET Group
-
-- **Company**: ПАО «ГК «Самолет» (SAMOLET Group)
-- **Ticker**: SMLT (MOEX)
-- **Founded**: 2012
-- **Headquarters**: Moscow, Russia
-- **Business**: Full-cycle residential real estate development
-- **Coverage**: Multiple Russian regions, primarily Moscow area
-
-## 📄 Documentation
-
-- **Final_Report.md**: Complete technical documentation
-- **src/README.md**: Source code structure
-
-## ⚠️ Known Limitations
-
-1. **Geographic**: Model trained on Moscow region data (113 districts); retraining needed for other SAMOLET regions
-2. **Temporal**: No time-based features; doesn't account for market trends
-3. **Outliers**: IQR method may exclude legitimate luxury properties
-
-For full assumptions, limitations, and metric interpretation in the real estate domain, see **Final_Report.md**.
+[Email](mailto:mcikalmerdeka@gmail.com) · [GitHub](https://github.com/mcikalmerdeka) · [LinkedIn](https://www.linkedin.com/in/mcikalmerdeka)

@@ -163,14 +163,15 @@ def build_input_defaults(train_reference: pd.DataFrame) -> dict[str, Any]
 4. `utils.feature_scaling(..., scaling_config=metadata["scaling_config"], scaler=self.scalers)`
 5. return a float frame with columns in `feature_names` order
 
-`apply_outlier_bounds` takes the summary returned by `filter_outliers(..., detect_only=True)` and keeps rows inside the training lower/upper limits. It is the only place that logic lives; the notebook calls it for the validation set.
+`apply_outlier_bounds` takes the summary returned by `filter_outliers(..., detect_only=True)` and keeps rows inside the training lower/upper limits. It is the only place that logic lives. The current notebook uses the IQR summary as a diagnostic and does not filter legitimate luxury tails; the helper remains for callers that need consistent bounds.
 
 ### 6.5 `samolet/analytics.py`
 
 Pure functions, no Streamlit:
 
 - `flatten_metrics(eval_result: dict) -> dict[str, float]` — turns `eval_regression`'s nested output into `r2`, `rmse`, `mae`, `mape`, `mse` plus selected CV means.
-- `price_interval(model, model_input, lower=10, upper=90) -> tuple[float, float]` — percentiles of the per-tree predictions.
+- `price_intervals(model, model_input, lower=10, upper=90) -> tuple[np.ndarray, np.ndarray]` — percentiles of the per-tree predictions for a whole batch in one pass.
+- `price_interval(model, model_input, lower=10, upper=90) -> tuple[float, float]` — the single-row convenience wrapper.
 - `price_per_sqm(price, area) -> float`.
 - `district_context(district, district_summary) -> dict | None` — median price/m², listings, median area, dominant class.
 - `sensitivity_table(model, pipeline, raw_row, defaults, top_n=6) -> pd.DataFrame` — for each used raw feature, replace it with its training default, transform, predict, and report `delta = baseline - counterfactual`. Labelled as sensitivity, never as additive attribution.
@@ -293,11 +294,11 @@ Title, SAMOLET context, dataset description (59,310 listings, 113 districts, Mos
 
 ### Stage 4 — Preprocessing (train and validation only)
 
-15. Outlier detection on train with `filter_outliers(..., detect_only=True, threshold=1.5)` and boxplots.
-16. Remove train outliers; apply the same bounds to validation via `apply_outlier_bounds`; print removed counts; test untouched.
+15. IQR audit on train with `filter_outliers(columns=NUMERIC_COLUMNS, detect_only=True, threshold=1.5)` and boxplots. Record how many rows a 1.5x filter would remove.
+16. Do not remove rows: the removed tail is mostly legitimate large and luxury apartments, and the test set keeps them. Keep the basic cleaning only; print training, validation, and test sizes.
 17. Encoding rationale: ordinal (`Class`, `Finishing`), one-hot (8 nominal columns, `drop_first=True`), mean encoding (`District`, `TargetEncoder` with `cv=5`, `smooth="auto"`, `target_type="continuous"`). Fit on train, transform validation and test.
 18. Feature diagnostics: `calculate_correlation_tabular`, `calculate_vif`, `calculate_feature_importance` with `f_regression` and `mutual_info`.
-19. Feature selection: base features plus `PropertyType_*` dummies. Validate with a 3-fold `LinearRegression` R² comparison against the full encoded matrix; keep the reduced set only if it is within 1% R² of the full set. Print both scores and the final list.
+19. Feature selection: base features plus `PropertyType_*` dummies that cover at least 1% of training rows; rarer dummies add noise. Validate with a 3-fold `LinearRegression` R² comparison against the full encoded matrix; record both scores and print the final list.
 20. Scaling rationale; before/after distribution plots; `feature_scaling` fit on train, transform validation and test.
 21. Save preprocessed test.
 
@@ -307,7 +308,7 @@ Title, SAMOLET context, dataset description (59,310 listings, 113 districts, Mos
 23. Evaluate each on validation with `eval_regression` (`plot_predicted_vs_actual=True`, residual plots off for baselines, `display=False` to keep output clean).
 24. `compare_cv_metrics` comparison table.
 25. Model-selection markdown based on the actual table.
-26. Tune Random Forest with `tune_single_model("randomforest", search_method="random", n_iter=<the value chosen by the timing rule above>, n_splits=3, n_repeats=1, scoring="r2")`. The notebook includes one timing benchmark of a single RF fit before choosing `n_iter`, with the rule: keep the tuning step under 15 minutes on the target machine.
+26. Tune Random Forest with `tune_pipelines` using the shared `get_hyperparameters("randomforest", search_method="random")` grid, with `rf__criterion` corrected to `["squared_error", "absolute_error"]` because the vendored random grid contains `friedman_mse`, which scikit-learn 1.10 rejects for `RandomForestRegressor`. Use `n_iter` chosen by the timing rule above, `n_splits=3`, `n_repeats=1`, `scoring="r2"`. The notebook includes one timing benchmark of a single RF fit before choosing `n_iter`, with the rule: keep the tuning step under 15 minutes on the target machine. Do not edit `utils/`.
 27. Extract `best_params_`, strip the `rf__` prefix, retrain a clean `RandomForestRegressor` on the full training set, evaluate on validation.
 28. Interpretability: Gini importance table and bar chart; permutation importance on validation (`n_repeats=10`, `scoring="r2"`); top-15 comparison; correlation matrix of the top 10; save both PNGs to `output/`.
 29. Interpretability findings markdown with real rankings.
@@ -368,7 +369,7 @@ Title, SAMOLET context, dataset description (59,310 listings, 113 districts, Mos
 - Model card with algorithm, target, training rows, feature groups, artifact path, evaluation split, and metrics read from metadata.
 - "How a prediction is made" numbered pipeline.
 - Data dictionary from `get_feature_definitions()` with a "used by model" column.
-- Limitations: Moscow-region training data, no temporal features, IQR removes luxury outliers, model correlation is not causation, LFS artifact size.
+- Limitations: Moscow-region training data, no temporal features, the IQR audit is diagnostic; legitimate luxury prices stay but the elite segment is sparse, model correlation is not causation, LFS artifact size.
 - Author and links.
 
 ## 10. Visual design
