@@ -480,7 +480,7 @@ git commit -m "feat: add shared raw-to-model inference pipeline"
   - `district_context(district: str, district_summary: pd.DataFrame) -> dict | None`
   - `sensitivity_table(model, pipeline, raw_row: pd.DataFrame, defaults: dict, top_n: int = 6) -> pd.DataFrame`
   - `score_batch(model, pipeline, raw: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, float]]`
-  - `test_frame_metrics(model, test_preprocessed: pd.DataFrame) -> dict[str, float]`
+  - `evaluate_test_frame(model, test_preprocessed: pd.DataFrame) -> dict[str, float]`
   - `error_by_price_band(test_preprocessed: pd.DataFrame, predictions: np.ndarray, n_bands: int = 4) -> pd.DataFrame`
   - `district_benchmarks(district_summary: pd.DataFrame, top_n: int = 15, metric: str = "median_price_per_sqm") -> pd.DataFrame`
   - `unknown_value_report(raw: pd.DataFrame, categorical_values: dict[str, list]) -> dict[str, list[str]]`
@@ -497,7 +497,7 @@ import pytest
 
 from samolet.analytics import (
     district_benchmarks, district_context, error_by_price_band, flatten_metrics,
-    price_interval, price_per_sqm, score_batch, sensitivity_table, test_frame_metrics,
+    price_interval, price_per_sqm, score_batch, sensitivity_table, evaluate_test_frame,
     unknown_value_report, validate_apartment,
 )
 from samolet.schema import TARGET_COLUMN
@@ -581,15 +581,15 @@ def test_error_by_price_band_covers_all_rows(bundle):
     assert bands["listings"].sum() == 8
 ```
 
-`test_frame_metrics` is covered by the real-artifact test in Task 8; in this task add:
+`evaluate_test_frame` is covered by the real-artifact test in Task 8; in this task add:
 
 ```python
-def test_test_frame_metrics_returns_finite(bundle):
+def test_evaluate_test_frame_returns_finite(bundle):
     import pandas as pd
     frame = pd.DataFrame({name: [0.0] for name in bundle.feature_names})
     frame = pd.concat([frame] * 4, ignore_index=True)
     frame[TARGET_COLUMN] = [1_000_000.0, 2_000_000.0, 3_000_000.0, 4_000_000.0]
-    metrics = test_frame_metrics(bundle.model, frame)
+    metrics = evaluate_test_frame(bundle.model, frame)
     assert np.isfinite(list(metrics.values())).all()
 ```
 
@@ -609,7 +609,7 @@ Expected: FAIL with `ModuleNotFoundError: No module named 'samolet.analytics'`.
 - `district_context` matches the `District` column exactly and returns a dict of the remaining summary fields, or `None`.
 - `sensitivity_table` iterates `MODEL_RAW_FEATURES`, replaces one field at a time with `defaults[field]`, transforms, predicts, and records `delta = baseline - counterfactual`; output columns `feature`, `label`, `input`, `default`, `delta`, sorted by `delta.abs()` descending and truncated to `top_n`.
 - `score_batch` transforms, predicts, computes `price_per_sqm`, `interval_low`, `interval_high` per row, adds `error_pct` when `TARGET_COLUMN` exists, and returns `(scored, summary)` with `rows`, `median_price`, `total_value`, and `mape` when available.
-- `test_frame_metrics` predicts on `test_preprocessed[model.feature_names_in_]`, compares with `TARGET_COLUMN`, and returns `r2`, `rmse`, `mae`, `mape`.
+- `evaluate_test_frame` predicts on `test_preprocessed[model.feature_names_in_]`, compares with `TARGET_COLUMN`, and returns `r2`, `rmse`, `mae`, `mape`.
 - `error_by_price_band` uses `pd.qcut` on the actual target with `duplicates="drop"`, then groups to `price_band`, `listings`, `mae`, `mape`, `median_actual`.
 - `district_benchmarks` drops rows with a missing metric, sorts descending, and returns the top `top_n`.
 - `unknown_value_report` compares stripped string values against `categorical_values` for every categorical column present in both, and includes only non-empty differences.
@@ -840,7 +840,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from samolet.analytics import test_frame_metrics
+from samolet.analytics import evaluate_test_frame
 from samolet.config import BATCH_EXAMPLE_PATH, DISTRICT_SUMMARY_PATH, TEST_PREPROCESSED_PATH, TEST_RAW_PATH
 from samolet.pipeline import SamoletPipeline
 from samolet.schema import DISTRICT_SUMMARY_COLUMNS, MODEL_RAW_FEATURES, TARGET_COLUMN
@@ -881,9 +881,9 @@ def test_raw_and_preprocessed_rows_predict_identically(real_bundle):
     assert np.allclose(raw_pred, pre_pred)
 
 
-def test_test_frame_metrics_match_metadata(real_bundle):
+def test_evaluate_test_frame_match_metadata(real_bundle):
     pre = pd.read_csv(TEST_PREPROCESSED_PATH)
-    metrics = test_frame_metrics(real_bundle.model, pre)
+    metrics = evaluate_test_frame(real_bundle.model, pre)
     assert metrics["r2"] == pytest.approx(real_bundle.metadata["metrics"]["test"]["r2"], abs=1e-6)
 
 
@@ -1152,7 +1152,7 @@ git commit -m "feat: add batch scoring view with validation and download"
 - Test: `tests/test_insights.py`, `tests/test_app.py` (add render assertions)
 
 **Interfaces:**
-- Consumes: `samolet.analytics.error_by_price_band`, `test_frame_metrics`, `district_benchmarks`; `samolet.ui` charts; `samolet.schema.get_feature_definitions`.
+- Consumes: `samolet.analytics.error_by_price_band`, `evaluate_test_frame`, `district_benchmarks`; `samolet.ui` charts; `samolet.schema.get_feature_definitions`.
 - Produces: `render_insights_tab(bundle, test_preprocessed, train_reference, district_summary) -> None`; `render_about_tab(bundle, train_reference) -> None`.
 
 - [ ] **Step 1: Write the failing tests**

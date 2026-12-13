@@ -174,7 +174,7 @@ Pure functions, no Streamlit:
 - `price_per_sqm(price, area) -> float`.
 - `district_context(district, district_summary) -> dict | None` — median price/m², listings, median area, dominant class.
 - `sensitivity_table(model, pipeline, raw_row, defaults, top_n=6) -> pd.DataFrame` — for each used raw feature, replace it with its training default, transform, predict, and report `delta = baseline - counterfactual`. Labelled as sensitivity, never as additive attribution.
-- `test_frame_metrics(model, test_preprocessed) -> dict` — metrics on the saved test set using its true `TotalCost`.
+- `evaluate_test_frame(model, test_preprocessed) -> dict` — metrics on the saved test set using its true `TotalCost`.
 - `error_by_price_band(test_preprocessed, predictions, n_bands=4) -> pd.DataFrame`.
 - `district_benchmarks(district_summary, top_n=15, metric="median_price_per_sqm") -> pd.DataFrame`.
 - `unknown_value_report(raw, categorical_values) -> dict[str, list]` — unknown categories per column for batch warnings.
