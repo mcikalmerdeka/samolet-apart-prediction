@@ -1,20 +1,6 @@
----
-title: SAMOLET Apartment Price Prediction
-emoji: 🏠
-colorFrom: blue
-colorTo: yellow
-sdk: gradio
-sdk_version: "6.5.1"
-python_version: "3.12"
-app_file: main.py
-pinned: false
----
-
 # SAMOLET Apartment Price Prediction System
 
 Machine learning model for predicting apartment prices based on layout characteristics and property attributes for **SAMOLET Group** (ПАО «ГК «Самолет»), one of Russia's largest residential real estate developers (MOEX: SMLT).
-
-Try the app on [Hugging Face Space](https://huggingface.co/spaces/mcikalmerdeka/samolet-apart-prediction)
 
 ## 🎯 Model Performance
 
@@ -28,7 +14,7 @@ Try the app on [Hugging Face Space](https://huggingface.co/spaces/mcikalmerdeka/
 
 ```
 .
-├── main.py                      # Gradio web interface (entry point)
+├── main.py                      # Legacy web interface (pending Streamlit migration)
 ├── notebook.ipynb               # Jupyter notebook for training/analysis
 ├── pyproject.toml               # Project config & dependencies
 ├── requirements.txt            # Pip/uv install targets
@@ -67,24 +53,7 @@ Try the app on [Hugging Face Space](https://huggingface.co/spaces/mcikalmerdeka/
 
 ## 🚀 Quick Start
 
-### Option 1: Web Interface (Recommended)
-
-```bash
-# Run with Python (after installing dependencies)
-python main.py
-
-# Or with uv (no need to activate venv)
-uv run main.py
-```
-
-Then open http://127.0.0.1:7860 in your browser.
-
-**Features:**
-
-- **Manual Input**: Enter apartment characteristics and get price predictions
-- **Test Data Evaluation**: Compare predictions against actual prices from test dataset
-
-### Option 2: Jupyter Notebook
+### Jupyter Notebook
 
 ```bash
 jupyter notebook notebook.ipynb
@@ -128,7 +97,6 @@ pip install -r requirements.txt
 Core dependencies:
 
 - pandas, numpy, scikit-learn
-- gradio (for web interface)
 - joblib (for model serialization)
 
 ## 📈 Model Details

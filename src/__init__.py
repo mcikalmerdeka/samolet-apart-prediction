@@ -11,7 +11,7 @@ Modules:
     utils: Additional utility functions
 
 Entry Points:
-    main.py: Gradio interface for interactive predictions
+    main.py: Legacy interactive prediction interface
     notebook.ipynb: Jupyter notebook for model training and analysis
 
 Usage:

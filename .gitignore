@@ -23,3 +23,8 @@ logs/
 
 # Reports
 report/
+
+# AXIOM
+.agents/
+.env.axiom
+opencode.json

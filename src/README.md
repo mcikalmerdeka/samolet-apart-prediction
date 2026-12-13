@@ -59,7 +59,7 @@ logger = setup_logger("samolet_price_predictor")
 
 ## Entry Points
 
-- **main.py** (root): Gradio interface for interactive predictions
+- **main.py** (root): Legacy interactive prediction interface (migration in progress)
 - **notebook.ipynb** (root): Jupyter notebook for model training and analysis
 
 Both entry points use the `src/` package for all functionality.

@@ -43,11 +43,6 @@ MORTGAGE_CHOICES = ["Да", "Нет"]
 SUBSIDIES_CHOICES = ["Да", "Нет"]
 LAYOUT_CHOICES = ["Да", "Нет", "Евро"]
 
-# Gradio interface settings
-GRADIO_SERVER_NAME = "127.0.0.1"
-GRADIO_SERVER_PORT = 7860
-GRADIO_SHARE = False
-
 # Default prediction parameters
 DEFAULT_TOTAL_AREA = 50.0
 DEFAULT_CEILING_HEIGHT = 2.7
