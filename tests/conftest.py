@@ -127,3 +127,11 @@ def bundle(fitted_artifacts: ModelBundle) -> ModelBundle:
 @pytest.fixture(scope="session")
 def pipeline(bundle: ModelBundle) -> SamoletPipeline:
     return SamoletPipeline.from_bundle(bundle)
+
+
+from samolet.artifacts import load_bundle
+
+
+@pytest.fixture(scope="session")
+def real_bundle():
+    return load_bundle()

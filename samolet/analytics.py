@@ -40,6 +40,21 @@ def flatten_metrics(eval_result: dict) -> dict[str, float]:
     return flat
 
 
+def price_intervals(
+    model: Any,
+    model_input: pd.DataFrame,
+    lower: int = 10,
+    upper: int = 90,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Percentiles of the per-tree predictions for every row in one pass."""
+    features = np.asarray(model_input, dtype=float)
+    tree_predictions = np.array([tree.predict(features) for tree in model.estimators_])
+    return (
+        np.percentile(tree_predictions, lower, axis=0),
+        np.percentile(tree_predictions, upper, axis=0),
+    )
+
+
 def price_interval(
     model: Any,
     model_input: pd.DataFrame,
@@ -47,12 +62,8 @@ def price_interval(
     upper: int = 90,
 ) -> tuple[float, float]:
     """Percentiles of the per-tree predictions for one apartment row."""
-    features = np.asarray(model_input, dtype=float)
-    tree_predictions = np.array([tree.predict(features)[0] for tree in model.estimators_])
-    return (
-        float(np.percentile(tree_predictions, lower)),
-        float(np.percentile(tree_predictions, upper)),
-    )
+    lows, highs = price_intervals(model, model_input, lower=lower, upper=upper)
+    return float(lows[0]), float(highs[0])
 
 
 def price_per_sqm(price: float, area: float) -> float:
@@ -120,16 +131,10 @@ def score_batch(
     model_input = pipeline.transform(data)
     predictions = np.asarray(model.predict(model_input), dtype=float)
 
-    lows: list[float] = []
-    highs: list[float] = []
-    for position in range(len(model_input)):
-        low, high = price_interval(model, model_input.iloc[[position]])
-        lows.append(low)
-        highs.append(high)
-
     area = pd.to_numeric(data["TotalArea"], errors="coerce").to_numpy(dtype=float)
     data["predicted_price"] = predictions
     data["price_per_sqm"] = np.where(area > 0, predictions / area, np.nan)
+    lows, highs = price_intervals(model, model_input)
     data["interval_low"] = lows
     data["interval_high"] = highs
 

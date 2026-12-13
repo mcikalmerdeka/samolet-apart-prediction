@@ -9,6 +9,7 @@ from samolet.analytics import (
     evaluate_test_frame,
     flatten_metrics,
     price_interval,
+    price_intervals,
     price_per_sqm,
     score_batch,
     sensitivity_table,
@@ -120,3 +121,13 @@ def test_evaluate_test_frame_returns_finite(bundle):
     frame[TARGET_COLUMN] = [1_000_000.0, 2_000_000.0, 3_000_000.0, 4_000_000.0]
     metrics = evaluate_test_frame(bundle.model, frame)
     assert np.isfinite(list(metrics.values())).all()
+
+
+def test_price_intervals_match_single_row(bundle, pipeline, raw_frame):
+    model_input = pipeline.transform(raw_frame.head(3))
+    lows, highs = price_intervals(bundle.model, model_input)
+    singles = [
+        price_interval(bundle.model, model_input.iloc[[i]]) for i in range(3)
+    ]
+    assert np.allclose(lows, [value[0] for value in singles])
+    assert np.allclose(highs, [value[1] for value in singles])

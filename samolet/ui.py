@@ -157,11 +157,12 @@ def distribution_chart(frame: pd.DataFrame, column: str, bin_count: int = 30) ->
 def error_band_chart(table: pd.DataFrame) -> alt.Chart:
     chart_frame = table.copy()
     chart_frame["mape_pct"] = chart_frame["mape"] * 100
+    order = chart_frame["price_band"].tolist()
     return (
         alt.Chart(chart_frame)
         .mark_bar(cornerRadius=3, color=ACCENT)
         .encode(
-            x=alt.X("price_band:N", title="Price band (₽)"),
+            x=alt.X("price_band:N", title="Price band (₽)", sort=order),
             y=alt.Y("mape_pct:Q", title="MAPE (%)"),
             tooltip=[
                 alt.Tooltip("price_band:N", title="Price band"),
