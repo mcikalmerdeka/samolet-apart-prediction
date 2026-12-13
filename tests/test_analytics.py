@@ -13,6 +13,7 @@ from samolet.analytics import (
     price_per_sqm,
     score_batch,
     sensitivity_table,
+    numeric_coercion_report,
     unknown_value_report,
     validate_apartment,
 )
@@ -131,3 +132,13 @@ def test_price_intervals_match_single_row(bundle, pipeline, raw_frame):
     ]
     assert np.allclose(lows, [value[0] for value in singles])
     assert np.allclose(highs, [value[1] for value in singles])
+
+
+def test_numeric_coercion_report_counts_bad_values():
+    raw = pd.DataFrame(
+        {
+            "TotalArea": ["50", "bad", None],
+            "CeilingHeight": [2.7, 2.8, 2.9],
+        }
+    )
+    assert numeric_coercion_report(raw) == {"TotalArea": 1}

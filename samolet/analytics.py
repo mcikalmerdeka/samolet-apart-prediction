@@ -17,6 +17,7 @@ from samolet.pipeline import SamoletPipeline
 from samolet.schema import (
     DISTRICT_SUMMARY_COLUMNS,
     MODEL_RAW_FEATURES,
+    NUMERIC_COLUMNS,
     TARGET_COLUMN,
     display_feature,
 )
@@ -211,6 +212,20 @@ def district_benchmarks(
         .head(top_n)
         .reset_index(drop=True)
     )
+
+
+def numeric_coercion_report(raw: pd.DataFrame) -> dict[str, int]:
+    """Count non-numeric values that will be filled with training medians."""
+    report: dict[str, int] = {}
+    for column in NUMERIC_COLUMNS:
+        if column not in raw.columns:
+            continue
+        original = raw[column]
+        coerced = pd.to_numeric(original, errors="coerce")
+        count = int((original.notna() & coerced.isna()).sum())
+        if count:
+            report[column] = count
+    return report
 
 
 def unknown_value_report(

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from samolet.analytics import score_batch, unknown_value_report
+from samolet.analytics import numeric_coercion_report, score_batch, unknown_value_report
 from samolet.config import BATCH_EXAMPLE_PATH
 from samolet.schema import MODEL_RAW_FEATURES
 from samolet.ui import fmt_percent, fmt_rub, fmt_rub_compact
@@ -143,6 +143,14 @@ def render_batch_tab(bundle, pipeline, district_summary) -> None:
         parts = [f"{col}: {', '.join(values[:5])}" for col, values in unknowns.items()]
         st.warning(
             "Unrecognized values will use the encoder's fallback. " + " | ".join(parts)
+        )
+
+    coercions = numeric_coercion_report(raw)
+    if coercions:
+        parts = [f"{col}: {count}" for col, count in coercions.items()]
+        st.warning(
+            "Non-numeric numeric values will be filled with training medians. "
+            + " | ".join(parts)
         )
 
     try:
