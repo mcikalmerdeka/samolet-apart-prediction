@@ -14,6 +14,10 @@ wheels/
 
 # Other files
 other/
+reference_revamp_v2/
+
+# Test caches
+.pytest_cache/
 
 # Opencode files
 .opencode/

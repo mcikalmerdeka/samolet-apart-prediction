@@ -1,12 +1,13 @@
-beautifulsoup4
+category-encoders
 ipykernel
+joblib
 matplotlib
 numpy
 pandas
-python-dotenv
 scikit-learn
 scipy
 seaborn
 statsmodels
+streamlit
 tqdm
 xgboost
