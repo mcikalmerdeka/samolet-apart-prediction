@@ -75,7 +75,7 @@ tests/
   test_app.py
 ```
 
-**Dependency direction:** `schema` and `config` have no dependencies on the app. `pipeline` depends on `utils`, `schema`, and `artifacts`. `analytics` depends on `schema`. `ui` depends on `streamlit` and `altair`. Views depend on all of the above. `main.py` depends only on `views`, `artifacts`, and `config`. The notebook imports `schema`, `pipeline`, `analytics`, and `utils`; it never imports `streamlit`.
+**Dependency direction:** `schema` and `config` have no dependencies on the app. `pipeline` depends on `utils`, `schema`, and `artifacts`. `analytics` depends on `schema`. `ui` depends on `altair`. Views depend on all of the above. `main.py` depends only on `views`, `artifacts`, and `config`. The notebook imports `schema`, `pipeline`, `analytics`, and `utils`; it never imports `streamlit`.
 
 `src/` is deleted. `reference_revamp_v2/` is added to `.gitignore`.
 
@@ -130,7 +130,8 @@ def save_bundle(bundle: ModelBundle, models_dir: Path = MODELS_DIR) -> None
 ```
 
 - `load_bundle` raises a single `ArtifactError` with the missing file names when the directory is incomplete. It does not swallow `joblib` errors.
-- Every artifact is written by the notebook through `save_bundle`; the app never writes model artifacts.
+- `save_bundle` writes the six `joblib` model files only (model, feature names, encoders, scalers, categorical values, metadata). The notebook writes the three CSV deliverables (`district_summary.csv`, `train_reference.csv`, `batch_example.csv`) with explicit `to_csv` cells.
+- The app never writes model artifacts. `district_summary.csv` is loaded with `pd.read_csv` outside the bundle.
 - `metadata["schema_version"]` is `1`. `load_bundle` rejects an unknown major version with a clear message.
 
 ### 6.4 `samolet/pipeline.py`
