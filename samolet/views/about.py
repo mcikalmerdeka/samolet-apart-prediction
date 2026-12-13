@@ -63,7 +63,7 @@ def render_about_tab(bundle, train_reference: pd.DataFrame) -> None:
 
     st.markdown("**How a prediction is made**")
     st.markdown(
-        "1. The form collects the nine fields the model uses.\n"
+        "1. The form collects the eight fields the model uses.\n"
         "2. Missing optional fields are filled with training defaults.\n"
         "3. Categories are ordinal-, one-hot-, or target-encoded with the saved encoders.\n"
         "4. The selected features are scaled with the saved scalers.\n"
@@ -87,8 +87,9 @@ def render_about_tab(bundle, train_reference: pd.DataFrame) -> None:
         "it should not be used unchanged for other regions.\n"
         "- There are no time features, so market movements after the training snapshot "
         "are not reflected.\n"
-        "- IQR filtering removes some legitimate luxury outliers from training; very "
-        "large or unusual apartments may be under-estimated.\n"
+        "- The IQR audit is diagnostic only; legitimate luxury listings stay in "
+        "training, but the elite segment is sparse and the largest misses concentrate "
+        "there.\n"
         "- Predictions reflect correlation, not causation, and are not formal appraisals.\n"
         "- The saved artifact is a scikit-learn pickle; retrain it when the dependency "
         "versions change materially."

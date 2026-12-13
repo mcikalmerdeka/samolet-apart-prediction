@@ -133,8 +133,9 @@ def score_batch(
     predictions = np.asarray(model.predict(model_input), dtype=float)
 
     area = pd.to_numeric(data["TotalArea"], errors="coerce").to_numpy(dtype=float)
+    safe_area = np.where(area > 0, area, 1.0)
     data["predicted_price"] = predictions
-    data["price_per_sqm"] = np.where(area > 0, predictions / area, np.nan)
+    data["price_per_sqm"] = np.where(area > 0, predictions / safe_area, np.nan)
     lows, highs = price_intervals(model, model_input)
     data["interval_low"] = lows
     data["interval_high"] = highs
@@ -149,8 +150,9 @@ def score_batch(
         actual = pd.to_numeric(data[TARGET_COLUMN], errors="coerce").to_numpy(dtype=float)
         valid = np.isfinite(actual) & (actual != 0)
         if valid.any():
+            safe_actual = np.where(valid, actual, 1.0)
             data["error_pct"] = np.where(
-                valid, (predictions - actual) / actual * 100, np.nan
+                valid, (predictions - actual) / safe_actual * 100, np.nan
             )
             summary["mape"] = float(
                 np.mean(np.abs((predictions[valid] - actual[valid]) / actual[valid]))
@@ -214,6 +216,56 @@ def district_benchmarks(
     )
 
 
+def invalid_apartment_rows(raw: pd.DataFrame) -> pd.DataFrame:
+    """Rows whose values make a price estimate meaningless."""
+    area = (
+        pd.to_numeric(raw["TotalArea"], errors="coerce")
+        if "TotalArea" in raw.columns
+        else pd.Series(np.nan, index=raw.index)
+    )
+    ceiling = (
+        pd.to_numeric(raw["CeilingHeight"], errors="coerce")
+        if "CeilingHeight" in raw.columns
+        else pd.Series(np.nan, index=raw.index)
+    )
+    floors_total = (
+        pd.to_numeric(raw["FloorsTotal"], errors="coerce")
+        if "FloorsTotal" in raw.columns
+        else pd.Series(np.nan, index=raw.index)
+    )
+    floor = (
+        pd.to_numeric(raw["Floor"], errors="coerce")
+        if "Floor" in raw.columns
+        else pd.Series([None] * len(raw), index=raw.index)
+    )
+
+    rows = []
+    for position in range(len(raw)):
+        reasons = []
+        area_value = area.iloc[position]
+        ceiling_value = ceiling.iloc[position]
+        floors_value = floors_total.iloc[position]
+        floor_value = floor.iloc[position]
+
+        if pd.isna(area_value) or area_value <= 0:
+            reasons.append("Total area must be a number greater than 0.")
+        if pd.isna(ceiling_value) or ceiling_value <= 0:
+            reasons.append("Ceiling height must be a number greater than 0.")
+        if pd.isna(floors_value) or floors_value < 1:
+            reasons.append("Total floors must be a number of at least 1.")
+        if pd.notna(floor_value):
+            if floor_value < 0:
+                reasons.append("Floor cannot be negative.")
+            if pd.notna(floors_value) and floor_value > floors_value:
+                reasons.append(
+                    "Floor cannot be higher than the total number of floors."
+                )
+        if reasons:
+            rows.append({"row": position + 1, "reasons": " ".join(reasons)})
+
+    return pd.DataFrame(rows, columns=["row", "reasons"])
+
+
 def numeric_coercion_report(raw: pd.DataFrame) -> dict[str, int]:
     """Count non-numeric values that will be filled with training medians."""
     report: dict[str, int] = {}
@@ -244,17 +296,18 @@ def unknown_value_report(
 
 
 def validate_apartment(
-    area: float, ceiling: float, floor: int, floors_total: int
+    area: float, ceiling: float, floor: int | None, floors_total: int
 ) -> list[str]:
     errors: list[str] = []
     if area <= 0:
         errors.append("Total area must be greater than 0.")
     if ceiling <= 0:
         errors.append("Ceiling height must be greater than 0.")
-    if floor < 0:
-        errors.append("Floor cannot be negative.")
     if floors_total < 1:
         errors.append("Total floors must be at least 1.")
-    if floor > floors_total:
-        errors.append("Floor cannot be higher than the total number of floors.")
+    if floor is not None:
+        if floor < 0:
+            errors.append("Floor cannot be negative.")
+        if floor > floors_total:
+            errors.append("Floor cannot be higher than the total number of floors.")
     return errors

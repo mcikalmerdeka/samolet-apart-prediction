@@ -11,6 +11,13 @@ import joblib
 from samolet.config import MODELS_DIR
 
 SCHEMA_VERSION = 1
+REQUIRED_METADATA_KEYS = (
+    "metrics",
+    "input_defaults",
+    "input_ranges",
+    "features",
+    "district_count",
+)
 
 MODEL_FILES: dict[str, str] = {
     "model": "rf_tuned_model.joblib",
@@ -66,16 +73,39 @@ def load_bundle(models_dir: Path = MODELS_DIR) -> ModelBundle:
             "Run the training notebook to regenerate them."
         )
 
-    loaded = {
-        name: joblib.load(models_dir / filename)
-        for name, filename in MODEL_FILES.items()
-    }
+    loaded = {}
+    for name, filename in MODEL_FILES.items():
+        try:
+            loaded[name] = joblib.load(models_dir / filename)
+        except Exception as exc:
+            raise ArtifactError(
+                f"Could not load {filename}: {exc}. "
+                "Retrain with the current notebook."
+            ) from exc
 
-    schema_version = loaded["metadata"].get("schema_version")
+    metadata = loaded["metadata"]
+    schema_version = metadata.get("schema_version")
     if schema_version != SCHEMA_VERSION:
         raise ArtifactError(
             f"Unsupported model schema_version {schema_version!r}; "
             f"expected {SCHEMA_VERSION}. Retrain with the current notebook."
+        )
+
+    missing = [key for key in REQUIRED_METADATA_KEYS if key not in metadata]
+    if missing:
+        raise ArtifactError(
+            f"Model metadata is missing required keys: {', '.join(missing)}. "
+            "Retrain with the current notebook."
+        )
+    if "test" not in metadata["metrics"] or "r2" not in metadata["metrics"]["test"]:
+        raise ArtifactError(
+            "Model metadata is missing metrics.test.r2. "
+            "Retrain with the current notebook."
+        )
+    if not metadata["features"].get("selected"):
+        raise ArtifactError(
+            "Model metadata is missing features.selected. "
+            "Retrain with the current notebook."
         )
 
     return ModelBundle(**loaded)

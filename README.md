@@ -4,7 +4,7 @@ A machine learning system that estimates apartment prices for **SAMOLET Group** 
 
 ## What the app does
 
-- **Predict** — estimates one apartment from the nine fields that actually move the price, with price per m², an 80% ensemble interval, and a district benchmark.
+- **Predict** — estimates one apartment from the eight fields that actually move the price, with price per m², an 80% ensemble interval, and a district benchmark.
 - **Batch** — scores an uploaded CSV, reports MAPE when actual prices are present, and downloads the results.
 - **Insights** — shows held-out metrics, predicted-vs-actual and residual plots, Gini and permutation importance, district price benchmarks, and error by price band.
 - **About** — a model card, data dictionary, prediction pipeline, and limitations.
@@ -21,7 +21,7 @@ A machine learning system that estimates apartment prices for **SAMOLET Group** 
 | Training rows used | 44,438 |
 | Test rows | 2,963 |
 
-These values are read from `models/model_metadata.joblib`; the notebook and app never hardcode them.
+These values are read from `models/model_metadata.joblib`; the notebook and app never hardcode them. Validation R² is lower because a few very expensive listings dominate squared error there; validation and test MAPE agree at about 8%.
 
 ## Project structure
 

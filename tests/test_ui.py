@@ -9,7 +9,6 @@ from samolet.ui import (
     fmt_percent,
     fmt_rub,
     fmt_rub_compact,
-    fmt_sqm,
     importance_chart,
     price_vs_actual_chart,
     residual_chart,
@@ -21,7 +20,6 @@ def test_formatters():
     assert fmt_rub(1_234_567) == "1,234,567 ₽"
     assert fmt_rub_compact(12_345_678) == "₽ 12.35M"
     assert fmt_percent(0.9786) == "97.9%"
-    assert fmt_sqm(54.3) == "54.3 m²"
 
 
 def test_charts_serialise():

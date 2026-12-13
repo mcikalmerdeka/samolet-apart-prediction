@@ -20,6 +20,8 @@ def test_metadata_contract(real_bundle):
     assert real_bundle.feature_names == meta["features"]["selected"]
     assert meta["metrics"]["test"]["r2"] > 0
     assert meta["district_count"] == len(real_bundle.categorical_values["District"])
+    assert meta["features"]["raw_used"] == MODEL_RAW_FEATURES
+    assert "Floor" not in meta["features"]["raw_used"]
 
 
 def test_district_summary_contract(real_bundle):
@@ -29,13 +31,11 @@ def test_district_summary_contract(real_bundle):
 
 
 def test_raw_and_preprocessed_rows_predict_identically(real_bundle):
-    raw = pd.read_csv(TEST_RAW_PATH).head(1)
-    pre = pd.read_csv(TEST_PREPROCESSED_PATH).head(1)
+    raw = pd.read_csv(TEST_RAW_PATH)
+    pre = pd.read_csv(TEST_PREPROCESSED_PATH)
     pipeline = SamoletPipeline.from_bundle(real_bundle)
-    raw_pred = real_bundle.model.predict(
-        pipeline.transform(raw[MODEL_RAW_FEATURES])
-    )[0]
-    pre_pred = real_bundle.model.predict(pre[real_bundle.feature_names])[0]
+    raw_pred = real_bundle.model.predict(pipeline.transform(raw[MODEL_RAW_FEATURES]))
+    pre_pred = real_bundle.model.predict(pre[real_bundle.feature_names])
     assert np.allclose(raw_pred, pre_pred)
 
 

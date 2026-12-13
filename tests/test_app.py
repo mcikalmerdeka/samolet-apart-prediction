@@ -25,6 +25,7 @@ def test_predict_form_returns_a_price():
     metrics = {metric.label: metric.value for metric in at.metric}
     assert "Estimated price" in metrics
     assert "₽" in metrics["Estimated price"]
+    assert metrics["Estimated price"] != "₽ 0"
     assert "Price per m²" in metrics
 
 
@@ -33,3 +34,13 @@ def test_insights_and_about_render():
     assert not at.exception
     assert any("Test R2" in metric.label for metric in at.metric)
     assert any("Model card" in markdown.value for markdown in at.markdown)
+    assert any("IQR audit is diagnostic" in markdown.value for markdown in at.markdown)
+
+
+def test_example_button_scores():
+    at = _app()
+    example = [button for button in at.button if "Comfort 2-room" in button.label][0]
+    example.click().run()
+    at.get_by_key("predict_submit").click().run()
+    assert not at.exception
+    assert any(metric.label == "Estimated price" for metric in at.metric)

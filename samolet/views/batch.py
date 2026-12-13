@@ -5,7 +5,12 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from samolet.analytics import numeric_coercion_report, score_batch, unknown_value_report
+from samolet.analytics import (
+    invalid_apartment_rows,
+    numeric_coercion_report,
+    score_batch,
+    unknown_value_report,
+)
 from samolet.config import BATCH_EXAMPLE_PATH
 from samolet.schema import MODEL_RAW_FEATURES
 from samolet.ui import fmt_percent, fmt_rub, fmt_rub_compact
@@ -30,7 +35,7 @@ def _display_table(scored: pd.DataFrame) -> pd.DataFrame:
             "Row": range(1, len(scored) + 1),
             "District": scored["District"].astype(str),
             "Class": scored["Class"].astype(str),
-            "Area (m2)": scored["TotalArea"].astype(float),
+            "Area (m2)": pd.to_numeric(scored["TotalArea"], errors="coerce"),
             "Predicted price": scored["predicted_price"].astype(float),
             "Price per m2": scored["price_per_sqm"].astype(float),
             "80% low": scored["interval_low"].astype(float),
@@ -97,7 +102,7 @@ def _render_results(raw: pd.DataFrame, scored: pd.DataFrame, summary: dict) -> N
 def render_batch_tab(bundle, pipeline, district_summary) -> None:
     st.markdown(
         "Upload a listing CSV and score every row in one pass. The file needs the "
-        "nine fields the model uses; TotalCost is optional and enables an accuracy check."
+        "eight fields the model uses; TotalCost is optional and enables an accuracy check."
     )
 
     source = st.segmented_control(
@@ -153,10 +158,20 @@ def render_batch_tab(bundle, pipeline, district_summary) -> None:
             + " | ".join(parts)
         )
 
+    invalid = invalid_apartment_rows(raw)
+    if not invalid.empty:
+        row_list = ", ".join(str(int(row)) for row in invalid["row"].head(10))
+        st.warning(
+            f"{len(invalid)} row(s) will not be scored because of impossible values: "
+            f"{row_list}. " + " ".join(invalid["reasons"].head(3))
+        )
+        raw = raw.drop(index=invalid["row"] - 1).reset_index(drop=True)
+        if raw.empty:
+            st.error("No rows remain after validation.")
+            return
+
     try:
         scored, summary = score_batch(bundle.model, pipeline, raw)
+        _render_results(raw, scored, summary)
     except Exception as exc:  # surface the real reason instead of a blank page
         st.error(f"Could not score the batch: {exc}")
-        return
-
-    _render_results(raw, scored, summary)

@@ -1508,6 +1508,7 @@ name = "samolet-apartment-price-prediction-system"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "altair" },
     { name = "category-encoders" },
     { name = "ipykernel" },
     { name = "joblib" },
@@ -1533,6 +1534,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "altair", specifier = ">=6.4.0" },
     { name = "category-encoders", specifier = ">=2.13.0" },
     { name = "ipykernel", specifier = ">=7.4.0" },
     { name = "joblib", specifier = ">=1.6.0" },

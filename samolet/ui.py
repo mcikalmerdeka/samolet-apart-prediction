@@ -28,10 +28,6 @@ def fmt_percent(value: float, digits: int = 1) -> str:
     return f"{value * 100:.{digits}f}%"
 
 
-def fmt_sqm(value: float) -> str:
-    return f"{value:,.1f} m²"
-
-
 def price_vs_actual_chart(frame: pd.DataFrame) -> alt.Chart:
     top = float(max(frame["actual"].max(), frame["predicted"].max()))
     line = pd.DataFrame({"x": [0.0, top], "y": [0.0, top]})
@@ -114,8 +110,6 @@ def sensitivity_chart(table: pd.DataFrame) -> alt.Chart:
             tooltip=[
                 alt.Tooltip("label:N", title="Field"),
                 alt.Tooltip("delta:Q", title="Change", format=",.0f"),
-                alt.Tooltip("input:N", title="This apartment"),
-                alt.Tooltip("default:N", title="Typical value"),
             ],
         )
         .properties(height=alt.Step(30))

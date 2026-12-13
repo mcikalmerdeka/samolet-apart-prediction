@@ -8,6 +8,7 @@ from samolet.analytics import (
     error_by_price_band,
     evaluate_test_frame,
     flatten_metrics,
+    invalid_apartment_rows,
     price_interval,
     price_intervals,
     price_per_sqm,
@@ -59,6 +60,7 @@ def test_validate_apartment_rejects_impossible_values():
     assert validate_apartment(50, 0, 1, 10)
     assert validate_apartment(50, 2.7, 11, 10)
     assert validate_apartment(50, 2.7, 1, 10) == []
+    assert validate_apartment(50, 2.7, None, 10) == []
 
 
 def test_district_context_and_benchmarks():
@@ -142,3 +144,29 @@ def test_numeric_coercion_report_counts_bad_values():
         }
     )
     assert numeric_coercion_report(raw) == {"TotalArea": 1}
+
+
+def test_invalid_apartment_rows_flags_impossible_values():
+    raw = pd.DataFrame(
+        {
+            "TotalArea": [50.0, -1.0, 0.0],
+            "CeilingHeight": [2.7, 2.7, 0.0],
+            "FloorsTotal": [10, 10, 10],
+            "Floor": [5, 5, 11],
+        }
+    )
+    invalid = invalid_apartment_rows(raw)
+    assert list(invalid["row"]) == [2, 3]
+    assert "Total area" in invalid.iloc[0]["reasons"]
+    assert "Floor cannot be higher" in invalid.iloc[1]["reasons"]
+
+
+def test_score_batch_does_not_warn_on_zero_area(bundle, pipeline, raw_frame):
+    import warnings
+
+    raw = raw_frame.head(1).copy()
+    raw["TotalArea"] = 0.0
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        scored, _ = score_batch(bundle.model, pipeline, raw)
+    assert np.isnan(scored.loc[0, "price_per_sqm"])

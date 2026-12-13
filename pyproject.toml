@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14.3"
 dependencies = [
+    "altair>=6.4.0",
     "category-encoders>=2.13.0",
     "ipykernel>=7.4.0",
     "joblib>=1.6.0",

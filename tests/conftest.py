@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 from sklearn.ensemble import RandomForestRegressor
 
-from samolet.artifacts import ModelBundle
+from samolet.artifacts import ModelBundle, load_bundle
 from samolet.pipeline import SamoletPipeline, build_input_defaults
 from samolet.schema import (
     BASE_SELECTED_FEATURES,
@@ -127,9 +127,6 @@ def bundle(fitted_artifacts: ModelBundle) -> ModelBundle:
 @pytest.fixture(scope="session")
 def pipeline(bundle: ModelBundle) -> SamoletPipeline:
     return SamoletPipeline.from_bundle(bundle)
-
-
-from samolet.artifacts import load_bundle
 
 
 @pytest.fixture(scope="session")

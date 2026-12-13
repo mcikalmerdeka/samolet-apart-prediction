@@ -5,8 +5,13 @@ def test_model_and_optional_features_partition_raw_fields():
     raw = set(schema.NUMERIC_COLUMNS) | set(schema.CATEGORICAL_COLUMNS) | {"District"}
     assert set(schema.MODEL_RAW_FEATURES) | set(schema.OPTIONAL_RAW_FEATURES) == raw
     assert not set(schema.MODEL_RAW_FEATURES) & set(schema.OPTIONAL_RAW_FEATURES)
-    assert len(schema.MODEL_RAW_FEATURES) == 9
-    assert len(schema.OPTIONAL_RAW_FEATURES) == 11
+    assert len(schema.MODEL_RAW_FEATURES) == 8
+    assert len(schema.OPTIONAL_RAW_FEATURES) == 12
+
+
+def test_floor_is_recorded_but_not_a_model_input():
+    assert "Floor" not in schema.MODEL_RAW_FEATURES
+    assert "Floor" in schema.OPTIONAL_RAW_FEATURES
 
 
 def test_ordinal_categories_match_data_labels():

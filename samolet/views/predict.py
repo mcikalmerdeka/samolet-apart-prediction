@@ -64,7 +64,6 @@ def _district_caption(district: str, district_summary: pd.DataFrame) -> str:
 def _build_raw_row(
     area: float,
     ceiling: float,
-    floor: int,
     floors_total: int,
     phase: int,
     district: str,
@@ -78,7 +77,6 @@ def _build_raw_row(
                 "TotalArea": float(area),
                 "FloorsTotal": int(floors_total),
                 "Phase": int(phase),
-                "Floor": int(floor),
                 "CeilingHeight": float(ceiling),
                 "Class": class_option,
                 "Finishing": finishing,
@@ -134,7 +132,7 @@ def render_predict_tab(
     bundle, pipeline, train_reference: pd.DataFrame, district_summary: pd.DataFrame
 ) -> None:
     st.markdown(
-        "Estimate one apartment from the fields that actually move the price. "
+        "Estimate one apartment from the eight fields that actually move the price. "
         "Fields the model ignores are filled from training defaults behind the scenes."
     )
 
@@ -184,14 +182,6 @@ def render_predict_tab(
                 step=0.05,
                 format="%.2f",
                 key="predict_ceiling",
-            )
-            floor = st.number_input(
-                "Floor",
-                min_value=0,
-                max_value=int(ranges["FloorsTotal"]["max"]),
-                value=int(round(defaults["Floor"])),
-                step=1,
-                key="predict_floor",
             )
             floors_total = st.number_input(
                 "Total floors in the building",
@@ -247,14 +237,13 @@ def render_predict_tab(
 
     if submitted:
         chosen_class = class_option or defaults["Class"]
-        errors = validate_apartment(area, ceiling, floor, floors_total)
+        errors = validate_apartment(area, ceiling, None, floors_total)
         if errors:
             st.error("\n".join(errors))
         else:
             raw = _build_raw_row(
                 area,
                 ceiling,
-                floor,
                 floors_total,
                 phase,
                 district,

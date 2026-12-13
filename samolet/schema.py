@@ -64,12 +64,13 @@ NOMINAL_COLUMNS = [
 
 MEAN_ENCODING_COLUMNS = ["District"]
 
-# The nine raw fields the final model consumes. The app asks only for these.
+# The eight raw fields the final model consumes. The app asks only for these.
+# Floor is recorded in the source data but is not a selected model feature; it
+# is filled from the training default when absent.
 MODEL_RAW_FEATURES = [
     "TotalArea",
     "FloorsTotal",
     "Phase",
-    "Floor",
     "CeilingHeight",
     "Class",
     "Finishing",
